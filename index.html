@@ -1,0 +1,1304 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Күнделік-психолог — цифровой дневник</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;400;600;700&family=Golos+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0f1a;
+    --surface: #161728;
+    --surface2: #1e2035;
+    --border: #2a2d4a;
+    --accent: #7c6fcd;
+    --accent2: #5de8c1;
+    --accent3: #f0a0c8;
+    --text: #e8eaf6;
+    --text-muted: #8085a8;
+    --pos: #5de8c1;
+    --neu: #ffd97a;
+    --neg: #ff7eb3;
+    --radius: 16px;
+    --glow: 0 0 32px rgba(124,111,205,0.18);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Golos Text', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* BACKGROUND */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 40% at 10% 20%, rgba(124,111,205,0.12) 0%, transparent 70%),
+      radial-gradient(ellipse 50% 50% at 90% 80%, rgba(93,232,193,0.08) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* LAYOUT */
+  .app { display: flex; min-height: 100vh; position: relative; z-index: 1; }
+  .sidebar {
+    width: 240px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 28px 0;
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    z-index: 100;
+    transition: transform 0.3s;
+  }
+  .main { margin-left: 240px; flex: 1; padding: 32px 40px; max-width: 960px; }
+
+  /* LOGO */
+  .logo {
+    padding: 0 24px 28px;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo-title {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+    line-height: 1.4;
+  }
+  .logo-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+  .logo-dot {
+    width: 8px; height: 8px;
+    background: var(--accent2);
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 6px;
+    box-shadow: 0 0 8px var(--accent2);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(1.3)} }
+
+  /* NAV */
+  .nav { padding: 20px 0; flex: 1; }
+  .nav-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 24px;
+    font-size: 14px;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    border-left: 3px solid transparent;
+  }
+  .nav-item:hover { color: var(--text); background: rgba(124,111,205,0.06); }
+  .nav-item.active {
+    color: var(--text);
+    border-left-color: var(--accent);
+    background: rgba(124,111,205,0.10);
+  }
+  .nav-icon { font-size: 18px; width: 20px; text-align: center; }
+
+  .sidebar-footer {
+    padding: 20px 24px;
+    border-top: 1px solid var(--border);
+  }
+  .user-pill {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--surface2);
+    border-radius: 10px;
+    padding: 10px 14px;
+    cursor: pointer;
+  }
+  .avatar {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700;
+  }
+  .user-name { font-size: 13px; font-weight: 500; }
+  .user-role { font-size: 11px; color: var(--text-muted); }
+
+  /* PAGE HEADER */
+  .page-header { margin-bottom: 32px; }
+  .page-title {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 22px;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .page-sub { font-size: 14px; color: var(--text-muted); }
+  .date-badge {
+    display: inline-block;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 8px;
+  }
+
+  /* STAT CARDS */
+  .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 28px; }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .stat-card:hover { border-color: var(--accent); box-shadow: var(--glow); }
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; right: 0;
+    width: 80px; height: 80px;
+    border-radius: 50%;
+    opacity: 0.08;
+    transform: translate(30px, -30px);
+  }
+  .stat-card.green::before { background: var(--accent2); }
+  .stat-card.purple::before { background: var(--accent); }
+  .stat-card.pink::before { background: var(--accent3); }
+  .stat-label { font-size: 12px; color: var(--text-muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.08em; }
+  .stat-value { font-family: 'Unbounded', sans-serif; font-size: 28px; font-weight: 700; }
+  .stat-value.green { color: var(--accent2); }
+  .stat-value.purple { color: var(--accent); }
+  .stat-value.pink { color: var(--accent3); }
+  .stat-change { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+  .stat-change.up { color: var(--accent2); }
+  .stat-change.down { color: var(--neg); }
+
+  /* CARDS */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 24px;
+    transition: border-color 0.2s;
+  }
+  .card:hover { border-color: rgba(124,111,205,0.4); }
+  .card-title {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 20px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card-title-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  /* MOOD CHART */
+  .chart-wrapper { position: relative; height: 180px; }
+  svg.chart { width: 100%; height: 100%; }
+  .chart-labels {
+    display: flex; justify-content: space-between;
+    margin-top: 8px;
+  }
+  .chart-label { font-size: 11px; color: var(--text-muted); }
+
+  /* NEW ENTRY FORM */
+  .entry-form { display: flex; flex-direction: column; gap: 16px; }
+  .form-label { font-size: 13px; color: var(--text-muted); margin-bottom: 6px; display: block; }
+  .form-textarea {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    color: var(--text);
+    font-family: 'Golos Text', sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    resize: vertical;
+    min-height: 120px;
+    transition: border-color 0.2s;
+    outline: none;
+  }
+  .form-textarea:focus { border-color: var(--accent); }
+  .form-textarea::placeholder { color: var(--text-muted); }
+  .char-count { font-size: 12px; color: var(--text-muted); text-align: right; }
+  .char-count.ok { color: var(--accent2); }
+  .char-count.warn { color: var(--neg); }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 12px 24px;
+    border-radius: 10px;
+    font-family: 'Golos Text', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: white;
+    box-shadow: 0 4px 16px rgba(124,111,205,0.3);
+  }
+  .btn-primary:hover { background: #9589e0; box-shadow: 0 4px 24px rgba(124,111,205,0.5); transform: translateY(-1px); }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+  .btn-ghost {
+    background: transparent;
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { color: var(--text); border-color: var(--accent); }
+
+  /* LOADING */
+  .analyzing-indicator {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 18px;
+    background: rgba(124,111,205,0.08);
+    border: 1px solid rgba(124,111,205,0.2);
+    border-radius: 10px;
+    font-size: 14px;
+    color: var(--accent);
+  }
+  .analyzing-indicator.show { display: flex; }
+  .spinner {
+    width: 16px; height: 16px;
+    border: 2px solid rgba(124,111,205,0.3);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    flex-shrink: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* AI RESULT */
+  .ai-result {
+    display: none;
+    background: var(--surface2);
+    border-radius: 12px;
+    padding: 20px;
+    border: 1px solid var(--border);
+  }
+  .ai-result.show { display: block; }
+  .mood-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 14px;
+  }
+  .mood-badge.positive { background: rgba(93,232,193,0.15); color: var(--pos); border: 1px solid rgba(93,232,193,0.3); }
+  .mood-badge.neutral { background: rgba(255,217,122,0.15); color: var(--neu); border: 1px solid rgba(255,217,122,0.3); }
+  .mood-badge.negative { background: rgba(255,126,179,0.15); color: var(--neg); border: 1px solid rgba(255,126,179,0.3); }
+
+  .metrics-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+  .metric-item { background: var(--surface); border-radius: 10px; padding: 12px; }
+  .metric-name { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px; }
+  .metric-bar-wrap { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; margin-bottom: 4px; }
+  .metric-bar { height: 100%; border-radius: 3px; transition: width 0.8s ease; }
+  .metric-bar.stress { background: var(--neg); }
+  .metric-bar.anxiety { background: var(--neu); }
+  .metric-bar.fatigue { background: var(--accent3); }
+  .metric-val { font-size: 13px; font-weight: 600; }
+
+  .ai-text { font-size: 14px; line-height: 1.7; color: var(--text); margin-bottom: 14px; }
+
+  .tags-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tag {
+    background: rgba(124,111,205,0.12);
+    border: 1px solid rgba(124,111,205,0.25);
+    color: var(--accent);
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+  }
+
+  .rec-box {
+    background: rgba(93,232,193,0.06);
+    border: 1px solid rgba(93,232,193,0.2);
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--text);
+    margin-top: 14px;
+    display: none;
+  }
+  .rec-box.show { display: block; }
+  .rec-box-title { font-weight: 600; color: var(--accent2); margin-bottom: 6px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; }
+
+  /* ENTRIES LIST */
+  .entry-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+    margin-bottom: 14px;
+    transition: border-color 0.2s;
+    cursor: pointer;
+  }
+  .entry-item:hover { border-color: rgba(124,111,205,0.4); }
+  .entry-meta { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .entry-date { font-size: 12px; color: var(--text-muted); }
+  .entry-text { font-size: 14px; line-height: 1.6; color: var(--text); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+  /* SCREENS */
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* AUTH */
+  .auth-wrapper {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    position: relative;
+    z-index: 1;
+  }
+  .auth-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 40px;
+    width: 100%;
+    max-width: 420px;
+    box-shadow: 0 32px 80px rgba(0,0,0,0.4);
+    animation: slideUp 0.5s ease;
+  }
+  @keyframes slideUp { from { opacity:0; transform: translateY(30px); } to { opacity:1; transform: translateY(0); } }
+  .auth-logo { text-align: center; margin-bottom: 32px; }
+  .auth-logo-circle {
+    width: 64px; height: 64px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px;
+    margin: 0 auto 14px;
+    box-shadow: 0 8px 32px rgba(124,111,205,0.4);
+  }
+  .auth-logo-name { font-family: 'Unbounded', sans-serif; font-size: 16px; font-weight: 700; color: var(--accent); }
+  .auth-logo-sub { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+  .auth-title { font-family: 'Unbounded', sans-serif; font-size: 18px; font-weight: 600; margin-bottom: 8px; }
+  .auth-sub { font-size: 14px; color: var(--text-muted); margin-bottom: 28px; }
+  .form-input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 13px 16px;
+    color: var(--text);
+    font-family: 'Golos Text', sans-serif;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+    margin-bottom: 14px;
+  }
+  .form-input:focus { border-color: var(--accent); }
+  .btn-block { width: 100%; justify-content: center; padding: 14px; font-size: 15px; }
+  .auth-switch { text-align: center; margin-top: 20px; font-size: 13px; color: var(--text-muted); }
+  .auth-switch a { color: var(--accent); text-decoration: none; cursor: pointer; }
+  .auth-switch a:hover { text-decoration: underline; }
+
+  /* ONBOARDING */
+  .onboard-wrapper {
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+    position: relative; z-index: 1;
+  }
+  .onboard-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 48px 40px;
+    max-width: 480px;
+    width: 100%;
+    text-align: center;
+    animation: slideUp 0.4s ease;
+  }
+  .onboard-icon { font-size: 56px; margin-bottom: 20px; }
+  .onboard-title { font-family: 'Unbounded', sans-serif; font-size: 20px; font-weight: 700; margin-bottom: 12px; }
+  .onboard-text { font-size: 15px; color: var(--text-muted); line-height: 1.7; margin-bottom: 32px; }
+  .onboard-dots { display: flex; justify-content: center; gap: 8px; margin-bottom: 28px; }
+  .onboard-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); }
+  .onboard-dot.active { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+
+  /* API KEY MODAL */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(4px);
+    z-index: 200;
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+    display: none;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 32px;
+    max-width: 440px;
+    width: 100%;
+    box-shadow: 0 32px 80px rgba(0,0,0,0.5);
+  }
+  .modal-title { font-family: 'Unbounded', sans-serif; font-size: 16px; font-weight: 600; margin-bottom: 10px; }
+  .modal-text { font-size: 13px; color: var(--text-muted); line-height: 1.6; margin-bottom: 20px; }
+  .modal-note { font-size: 12px; color: var(--text-muted); background: var(--surface2); border-radius: 8px; padding: 10px 14px; margin-bottom: 20px; }
+  .modal-note a { color: var(--accent); text-decoration: none; }
+  .modal-actions { display: flex; gap: 12px; }
+
+  /* NOTIFICATION */
+  .toast {
+    position: fixed;
+    bottom: 28px; right: 28px;
+    background: var(--surface2);
+    border: 1px solid var(--accent);
+    border-radius: 12px;
+    padding: 14px 20px;
+    font-size: 14px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+    z-index: 999;
+    transform: translateY(100px);
+    opacity: 0;
+    transition: all 0.3s;
+    max-width: 320px;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast-title { font-weight: 600; color: var(--accent2); margin-bottom: 3px; }
+  .toast-msg { color: var(--text-muted); font-size: 13px; }
+
+  /* MOBILE */
+  .mobile-header {
+    display: none;
+    align-items: center; justify-content: space-between;
+    padding: 16px 20px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 50;
+  }
+  .burger { background: none; border: none; color: var(--text); font-size: 22px; cursor: pointer; }
+
+  @media (max-width: 768px) {
+    .sidebar { transform: translateX(-100%); }
+    .sidebar.open { transform: translateX(0); }
+    .main { margin-left: 0; padding: 20px; }
+    .mobile-header { display: flex; }
+    .stat-grid { grid-template-columns: repeat(2, 1fr); }
+    .metrics-row { grid-template-columns: 1fr; }
+  }
+
+  /* EMPTY STATE */
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--text-muted); }
+  .empty-icon { font-size: 48px; margin-bottom: 12px; opacity: 0.5; }
+  .empty-title { font-size: 16px; font-weight: 500; margin-bottom: 6px; }
+  .empty-sub { font-size: 13px; }
+
+  /* TABS */
+  .tabs { display: flex; gap: 4px; margin-bottom: 20px; background: var(--surface2); border-radius: 10px; padding: 4px; width: fit-content; }
+  .tab {
+    padding: 7px 18px;
+    border-radius: 8px;
+    font-size: 13px;
+    cursor: pointer;
+    color: var(--text-muted);
+    transition: all 0.2s;
+    user-select: none;
+  }
+  .tab.active { background: var(--surface); color: var(--text); box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
+
+  /* API warning */
+  .api-warning {
+    background: rgba(255,217,122,0.08);
+    border: 1px solid rgba(255,217,122,0.3);
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 13px;
+    color: var(--neu);
+    margin-bottom: 16px;
+    display: flex; gap: 10px; align-items: flex-start;
+  }
+  .api-warning a { color: var(--neu); font-weight: 600; cursor: pointer; }
+</style>
+</head>
+<body>
+
+<!-- AUTH SCREEN -->
+<div id="authScreen">
+  <div class="auth-wrapper">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <div class="auth-logo-circle">🧠</div>
+        <div class="auth-logo-name">Күнделік-психолог</div>
+        <div class="auth-logo-sub">Дневник ментального здоровья</div>
+      </div>
+      <div id="loginForm">
+        <div class="auth-title">Добро пожаловать</div>
+        <div class="auth-sub">Войдите, чтобы продолжить</div>
+        <input type="email" class="form-input" id="loginEmail" placeholder="Email" value="student@uni.kz">
+        <input type="password" class="form-input" id="loginPass" placeholder="Пароль" value="••••••••">
+        <button class="btn btn-primary btn-block" onclick="doLogin()">Войти</button>
+        <div class="auth-switch">Нет аккаунта? <a onclick="showReg()">Зарегистрироваться</a></div>
+      </div>
+      <div id="regForm" style="display:none">
+        <div class="auth-title">Регистрация</div>
+        <div class="auth-sub">Создайте аккаунт — это бесплатно</div>
+        <input type="text" class="form-input" id="regName" placeholder="Имя">
+        <input type="email" class="form-input" id="regEmail" placeholder="Email университета">
+        <input type="password" class="form-input" id="regPass" placeholder="Пароль">
+        <button class="btn btn-primary btn-block" onclick="doRegister()">Создать аккаунт</button>
+        <div class="auth-switch">Уже есть аккаунт? <a onclick="showLogin()">Войти</a></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ONBOARDING -->
+<div id="onboardScreen" style="display:none">
+  <div class="onboard-wrapper">
+    <div class="onboard-card" id="onboardCard">
+    </div>
+  </div>
+</div>
+
+<!-- API KEY MODAL -->
+<div class="modal-overlay" id="apiModal">
+  <div class="modal-card">
+    <div class="modal-title">🔑 Ключ Anthropic API</div>
+    <div class="modal-text">Для AI-анализа настроения нужен ключ Claude API. Он хранится только в вашем браузере.</div>
+    <div class="modal-note">
+      Получите ключ на <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a> → API Keys → Create Key.<br>
+      Начинается с <strong>sk-ant-...</strong>
+    </div>
+    <input type="text" class="form-input" id="apiKeyInput" placeholder="sk-ant-api03-...">
+    <div class="modal-actions">
+      <button class="btn btn-primary" onclick="saveApiKey()">Сохранить</button>
+      <button class="btn btn-ghost" onclick="skipApiKey()">Позже</button>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="appScreen" style="display:none">
+  <div class="mobile-header">
+    <button class="burger" onclick="toggleSidebar()">☰</button>
+    <span style="font-family:'Unbounded',sans-serif;font-size:13px;color:var(--accent)">Күнделік</span>
+    <span style="font-size:18px">🧠</span>
+  </div>
+
+  <div class="app">
+    <div class="sidebar" id="sidebar">
+      <div class="logo">
+        <div><span class="logo-dot"></span><span class="logo-title">Күнделік-психолог</span></div>
+        <div class="logo-sub">v1.0 MVP · Хакатон 2026</div>
+      </div>
+      <nav class="nav">
+        <div class="nav-item active" onclick="showTab('dashboard',this)">
+          <span class="nav-icon">🏠</span> Дашборд
+        </div>
+        <div class="nav-item" onclick="showTab('diary',this)">
+          <span class="nav-icon">✍️</span> Новая запись
+        </div>
+        <div class="nav-item" onclick="showTab('analytics',this)">
+          <span class="nav-icon">📊</span> Аналитика
+        </div>
+        <div class="nav-item" onclick="showTab('entries',this)">
+          <span class="nav-icon">📖</span> Все записи
+        </div>
+        <div class="nav-item" onclick="showApiModal()">
+          <span class="nav-icon">🔑</span> API-ключ
+        </div>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="user-pill">
+          <div class="avatar" id="userAvatar">А</div>
+          <div>
+            <div class="user-name" id="userName">Студент</div>
+            <div class="user-role">Студент</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <main class="main">
+
+      <!-- DASHBOARD -->
+      <div class="screen active" id="tab-dashboard">
+        <div class="page-header">
+          <div class="page-title">Дашборд</div>
+          <div class="page-sub">Обзор вашего эмоционального состояния</div>
+          <div class="date-badge" id="todayDate"></div>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat-card green">
+            <div class="stat-label">Записей всего</div>
+            <div class="stat-value green" id="statTotal">0</div>
+            <div class="stat-change" id="statTotalNote">Начните вести дневник</div>
+          </div>
+          <div class="stat-card purple">
+            <div class="stat-label">Среднее настроение</div>
+            <div class="stat-value purple" id="statMood">—</div>
+            <div class="stat-change" id="statMoodNote">нет данных</div>
+          </div>
+          <div class="stat-card pink">
+            <div class="stat-label">Тренд</div>
+            <div class="stat-value pink" id="statTrend">—</div>
+            <div class="stat-change" id="statTrendNote">нет данных</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><div class="card-title-dot"></div>Настроение за 14 дней</div>
+          <div class="chart-wrapper">
+            <svg class="chart" id="moodChart" viewBox="0 0 600 160" preserveAspectRatio="none"></svg>
+          </div>
+          <div class="chart-labels" id="chartLabels"></div>
+        </div>
+
+        <div class="card" id="recCard" style="display:none">
+          <div class="card-title"><div class="card-title-dot" style="background:var(--accent3)"></div>Рекомендации</div>
+          <div id="recContent" style="font-size:14px;line-height:1.7;"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><div class="card-title-dot"></div>Последние записи</div>
+          <div id="recentEntries">
+            <div class="empty-state">
+              <div class="empty-icon">📝</div>
+              <div class="empty-title">Пока нет записей</div>
+              <div class="empty-sub">Напишите свою первую запись в разделе «Новая запись»</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DIARY / NEW ENTRY -->
+      <div class="screen" id="tab-diary">
+        <div class="page-header">
+          <div class="page-title">Новая запись</div>
+          <div class="page-sub">Расскажите о своём дне — AI проанализирует ваше состояние</div>
+        </div>
+
+        <div class="card">
+          <div class="api-warning" id="apiWarning" style="display:none">
+            ⚠️ <div>API-ключ не добавлен. <a onclick="showApiModal()">Добавить ключ</a> для включения AI-анализа. Без него запись сохранится, но анализа не будет.</div>
+          </div>
+          <div class="entry-form">
+            <div>
+              <label class="form-label">Как прошёл ваш день? Что вы чувствуете?</label>
+              <textarea class="form-textarea" id="entryText" placeholder="Напишите свои мысли и ощущения... Не менее 50 символов для анализа." oninput="updateCharCount()"></textarea>
+              <div class="char-count" id="charCount">0 / мин. 50 символов</div>
+            </div>
+            <div style="display:flex;gap:12px;flex-wrap:wrap">
+              <button class="btn btn-primary" id="saveBtn" onclick="saveEntry()" disabled>✨ Сохранить и анализировать</button>
+              <button class="btn btn-ghost" onclick="clearForm()">Очистить</button>
+            </div>
+          </div>
+
+          <div class="analyzing-indicator" id="analyzingIndicator">
+            <div class="spinner"></div>
+            <span>Claude анализирует вашу запись...</span>
+          </div>
+
+          <div class="ai-result" id="aiResult">
+            <div class="mood-badge" id="moodBadge">😊 Позитивное</div>
+            <div class="metrics-row">
+              <div class="metric-item">
+                <div class="metric-name">Стресс</div>
+                <div class="metric-bar-wrap"><div class="metric-bar stress" id="stressBar" style="width:0%"></div></div>
+                <div class="metric-val" id="stressVal">—</div>
+              </div>
+              <div class="metric-item">
+                <div class="metric-name">Тревога</div>
+                <div class="metric-bar-wrap"><div class="metric-bar anxiety" id="anxietyBar" style="width:0%"></div></div>
+                <div class="metric-val" id="anxietyVal">—</div>
+              </div>
+              <div class="metric-item">
+                <div class="metric-name">Усталость</div>
+                <div class="metric-bar-wrap"><div class="metric-bar fatigue" id="fatigueBar" style="width:0%"></div></div>
+                <div class="metric-val" id="fatigueVal">—</div>
+              </div>
+            </div>
+            <div class="ai-text" id="aiText"></div>
+            <div class="tags-row" id="aiTags"></div>
+            <div class="rec-box" id="recBox">
+              <div class="rec-box-title">💡 Рекомендации</div>
+              <div id="recText"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ANALYTICS -->
+      <div class="screen" id="tab-analytics">
+        <div class="page-header">
+          <div class="page-title">Аналитика</div>
+          <div class="page-sub">Динамика вашего эмоционального состояния</div>
+        </div>
+
+        <div class="tabs">
+          <div class="tab active" onclick="setChartPeriod(7,this)">7 дней</div>
+          <div class="tab" onclick="setChartPeriod(14,this)">14 дней</div>
+          <div class="tab" onclick="setChartPeriod(30,this)">30 дней</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><div class="card-title-dot"></div>Тренд настроения</div>
+          <div class="chart-wrapper" style="height:200px">
+            <svg class="chart" id="bigChart" viewBox="0 0 600 180" preserveAspectRatio="none"></svg>
+          </div>
+        </div>
+
+        <div class="stat-grid" style="margin-top:0">
+          <div class="stat-card green">
+            <div class="stat-label">Лучший день</div>
+            <div class="stat-value green" id="bestDay">—</div>
+            <div class="stat-change" id="bestDayDate"></div>
+          </div>
+          <div class="stat-card pink">
+            <div class="stat-label">Сложный день</div>
+            <div class="stat-value pink" id="worstDay">—</div>
+            <div class="stat-change" id="worstDayDate"></div>
+          </div>
+          <div class="stat-card purple">
+            <div class="stat-label">Позитивных дней</div>
+            <div class="stat-value purple" id="posDays">0%</div>
+            <div class="stat-change">от всех записей</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><div class="card-title-dot"></div>Частые темы</div>
+          <div id="wordCloud" style="display:flex;flex-wrap:wrap;gap:10px;min-height:60px"></div>
+        </div>
+      </div>
+
+      <!-- ENTRIES -->
+      <div class="screen" id="tab-entries">
+        <div class="page-header">
+          <div class="page-title">Все записи</div>
+          <div class="page-sub" id="entriesSubtitle">Ваш личный дневник</div>
+        </div>
+        <div id="allEntries"></div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <div class="toast-title" id="toastTitle"></div>
+  <div class="toast-msg" id="toastMsg"></div>
+</div>
+
+<script>
+// ===== STATE =====
+let currentUser = null;
+let apiKey = localStorage.getItem('kundel_api') || '';
+let onboardStep = 0;
+let chartPeriod = 14;
+
+const ONBOARD_STEPS = [
+  { icon: '📓', title: 'Ваш цифровой дневник', text: 'Пишите о своём дне каждый день — система следит за вашим эмоциональным состоянием и помогает заметить изменения заранее.' },
+  { icon: '🤖', title: 'AI-анализ в реальном времени', text: 'Claude от Anthropic анализирует ваш текст: определяет настроение, уровень стресса и тревожности, выделяет ключевые темы.' },
+  { icon: '📊', title: 'Графики и тренды', text: 'Смотрите динамику настроения в виде графиков. Если система замечает тревожный тренд — предложит рекомендации и контакты психолога.' }
+];
+
+// ===== USERS (localStorage) =====
+function getUsers() { return JSON.parse(localStorage.getItem('kundel_users') || '{}'); }
+function saveUsers(u) { localStorage.setItem('kundel_users', JSON.stringify(u)); }
+function getEntries() { return JSON.parse(localStorage.getItem(`kundel_entries_${currentUser}`) || '[]'); }
+function saveEntries(e) { localStorage.setItem(`kundel_entries_${currentUser}`, JSON.stringify(e)); }
+
+// ===== AUTH =====
+function showReg() { document.getElementById('loginForm').style.display='none'; document.getElementById('regForm').style.display='block'; }
+function showLogin() { document.getElementById('loginForm').style.display='block'; document.getElementById('regForm').style.display='none'; }
+
+function doLogin() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const pass = document.getElementById('loginPass').value;
+  const users = getUsers();
+  // demo login
+  if (!users[email]) {
+    if (email && pass) { users[email] = { name: email.split('@')[0], pass }; saveUsers(users); }
+    else { showToast('Ошибка', 'Введите email и пароль'); return; }
+  }
+  currentUser = email;
+  const entries = getEntries();
+  if (entries.length === 0 && !localStorage.getItem(`kundel_ob_${email}`)) {
+    showOnboard();
+  } else { enterApp(); }
+}
+
+function doRegister() {
+  const name = document.getElementById('regName').value.trim();
+  const email = document.getElementById('regEmail').value.trim();
+  const pass = document.getElementById('regPass').value;
+  if (!name || !email || !pass) { showToast('Ошибка', 'Заполните все поля'); return; }
+  const users = getUsers();
+  if (users[email]) { showToast('Ошибка', 'Email уже используется'); return; }
+  users[email] = { name, pass };
+  saveUsers(users);
+  currentUser = email;
+  showOnboard();
+}
+
+// ===== ONBOARD =====
+function showOnboard() {
+  document.getElementById('authScreen').style.display = 'none';
+  document.getElementById('onboardScreen').style.display = 'flex';
+  onboardStep = 0;
+  renderOnboard();
+}
+
+function renderOnboard() {
+  const s = ONBOARD_STEPS[onboardStep];
+  const card = document.getElementById('onboardCard');
+  const dots = ONBOARD_STEPS.map((_, i) => `<div class="onboard-dot ${i===onboardStep?'active':''}"></div>`).join('');
+  card.innerHTML = `
+    <div class="onboard-icon">${s.icon}</div>
+    <div class="onboard-dots">${dots}</div>
+    <div class="onboard-title">${s.title}</div>
+    <div class="onboard-text">${s.text}</div>
+    <button class="btn btn-primary btn-block" onclick="nextOnboard()">
+      ${onboardStep < ONBOARD_STEPS.length - 1 ? 'Далее →' : 'Начать'}
+    </button>
+  `;
+}
+
+function nextOnboard() {
+  if (onboardStep < ONBOARD_STEPS.length - 1) { onboardStep++; renderOnboard(); }
+  else {
+    localStorage.setItem(`kundel_ob_${currentUser}`, '1');
+    document.getElementById('onboardScreen').style.display = 'none';
+    enterApp();
+    if (!apiKey) setTimeout(showApiModal, 600);
+  }
+}
+
+// ===== APP =====
+function enterApp() {
+  document.getElementById('authScreen').style.display = 'none';
+  document.getElementById('onboardScreen').style.display = 'none';
+  document.getElementById('appScreen').style.display = 'block';
+
+  const users = getUsers();
+  const name = users[currentUser]?.name || currentUser.split('@')[0];
+  document.getElementById('userName').textContent = name;
+  document.getElementById('userAvatar').textContent = name[0].toUpperCase();
+  document.getElementById('todayDate').textContent = new Date().toLocaleDateString('ru-RU', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+
+  if (!apiKey) document.getElementById('apiWarning').style.display = 'flex';
+
+  renderDashboard();
+}
+
+// ===== TABS =====
+function showTab(name, el) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  if (el) el.classList.add('active');
+  if (name === 'analytics') renderAnalytics();
+  if (name === 'entries') renderAllEntries();
+  if (name === 'diary') { document.getElementById('apiWarning').style.display = apiKey ? 'none' : 'flex'; }
+  if (window.innerWidth <= 768) document.getElementById('sidebar').classList.remove('open');
+}
+
+function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+
+// ===== API KEY =====
+function showApiModal() { document.getElementById('apiModal').classList.add('show'); document.getElementById('apiKeyInput').value = apiKey; }
+function saveApiKey() {
+  const k = document.getElementById('apiKeyInput').value.trim();
+  apiKey = k;
+  localStorage.setItem('kundel_api', k);
+  document.getElementById('apiModal').classList.remove('show');
+  document.getElementById('apiWarning').style.display = 'none';
+  showToast('Готово', 'API-ключ сохранён ✓');
+}
+function skipApiKey() { document.getElementById('apiModal').classList.remove('show'); }
+
+// ===== ENTRY FORM =====
+function updateCharCount() {
+  const text = document.getElementById('entryText').value;
+  const len = text.length;
+  const el = document.getElementById('charCount');
+  el.textContent = `${len} / мин. 50 символов`;
+  el.className = 'char-count ' + (len >= 50 ? 'ok' : '');
+  document.getElementById('saveBtn').disabled = len < 50;
+}
+
+function clearForm() {
+  document.getElementById('entryText').value = '';
+  updateCharCount();
+  document.getElementById('aiResult').classList.remove('show');
+  document.getElementById('analyzingIndicator').classList.remove('show');
+}
+
+async function saveEntry() {
+  const text = document.getElementById('entryText').value.trim();
+  if (text.length < 50) return;
+
+  document.getElementById('saveBtn').disabled = true;
+  document.getElementById('aiResult').classList.remove('show');
+  document.getElementById('analyzingIndicator').classList.add('show');
+
+  let analysis = null;
+  if (apiKey) {
+    try { analysis = await analyzeWithClaude(text); }
+    catch(e) { console.error(e); }
+  }
+
+  if (!analysis) {
+    analysis = mockAnalysis(text);
+  }
+
+  const entry = {
+    id: Date.now(),
+    date: new Date().toISOString(),
+    text,
+    analysis
+  };
+
+  const entries = getEntries();
+  entries.unshift(entry);
+  saveEntries(entries);
+
+  document.getElementById('analyzingIndicator').classList.remove('show');
+  showAnalysisResult(analysis);
+  renderDashboard();
+  showToast('Запись сохранена', `Настроение: ${analysis.mood_label}`);
+  document.getElementById('saveBtn').disabled = false;
+}
+
+// ===== CLAUDE API =====
+async function analyzeWithClaude(text) {
+  const prompt = `Ты — психологический ИИ-ассистент. Проанализируй дневниковую запись студента и верни ТОЛЬКО JSON без markdown и пояснений.
+
+Запись:
+"""
+${text}
+"""
+
+Верни JSON строго такого формата:
+{
+  "mood": "positive" | "neutral" | "negative",
+  "mood_label": "краткое название настроения на русском",
+  "mood_emoji": "один эмодзи",
+  "stress": 1-10,
+  "anxiety": 1-10,
+  "fatigue": 1-10,
+  "summary": "2-3 предложения об эмоциональном состоянии",
+  "keywords": ["слово1", "слово2", "слово3", "слово4", "слово5"],
+  "recommendation": "персональная рекомендация (только если stress/anxiety > 6, иначе пустая строка)"
+}`;
+
+  const resp = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 1000,
+      messages: [{ role: 'user', content: prompt }]
+    })
+  });
+
+  if (!resp.ok) throw new Error('API error ' + resp.status);
+  const data = await resp.json();
+  const raw = data.content[0].text.replace(/```json|```/g, '').trim();
+  return JSON.parse(raw);
+}
+
+// ===== MOCK ANALYSIS (fallback) =====
+function mockAnalysis(text) {
+  const lower = text.toLowerCase();
+  const negWords = ['устал', 'плохо', 'тяжело', 'грустно', 'стресс', 'тревог', 'не могу', 'сложно', 'депрес', 'паника', 'беспокой'];
+  const posWords = ['хорошо', 'отлично', 'радост', 'счастл', 'весело', 'доволен', 'доволь', 'успешн', 'прекрасн', 'замечательн'];
+  let neg = negWords.filter(w => lower.includes(w)).length;
+  let pos = posWords.filter(w => lower.includes(w)).length;
+  let mood = neg > pos ? 'negative' : pos > neg ? 'positive' : 'neutral';
+  const stress = mood === 'negative' ? Math.floor(Math.random()*3)+5 : Math.floor(Math.random()*3)+2;
+  const anxiety = mood === 'negative' ? Math.floor(Math.random()*3)+4 : Math.floor(Math.random()*3)+1;
+  const fatigue = Math.floor(Math.random()*4)+3;
+  return {
+    mood,
+    mood_label: mood === 'positive' ? 'Позитивное' : mood === 'neutral' ? 'Нейтральное' : 'Тревожное',
+    mood_emoji: mood === 'positive' ? '😊' : mood === 'neutral' ? '😐' : '😔',
+    stress, anxiety, fatigue,
+    summary: '(AI-анализ недоступен — добавьте API-ключ для точного анализа.) Базовый анализ выполнен по ключевым словам.',
+    keywords: text.split(/\s+/).filter(w => w.length > 4).slice(0, 5).map(w => w.replace(/[^\wа-яА-Я]/g, '')).filter(Boolean),
+    recommendation: stress > 6 ? 'Попробуйте сделать короткую прогулку или практику глубокого дыхания. Обратитесь к психологу университета при необходимости.' : ''
+  };
+}
+
+// ===== SHOW RESULT =====
+function showAnalysisResult(a) {
+  const badge = document.getElementById('moodBadge');
+  badge.textContent = `${a.mood_emoji} ${a.mood_label}`;
+  badge.className = 'mood-badge ' + a.mood;
+
+  const pct = v => Math.min(100, v * 10) + '%';
+  document.getElementById('stressBar').style.width = pct(a.stress);
+  document.getElementById('anxietyBar').style.width = pct(a.anxiety);
+  document.getElementById('fatigueBar').style.width = pct(a.fatigue);
+  document.getElementById('stressVal').textContent = a.stress + '/10';
+  document.getElementById('anxietyVal').textContent = a.anxiety + '/10';
+  document.getElementById('fatigueVal').textContent = a.fatigue + '/10';
+
+  document.getElementById('aiText').textContent = a.summary;
+
+  const tagsEl = document.getElementById('aiTags');
+  tagsEl.innerHTML = (a.keywords || []).map(k => `<span class="tag">${k}</span>`).join('');
+
+  const recBox = document.getElementById('recBox');
+  if (a.recommendation) {
+    document.getElementById('recText').textContent = a.recommendation;
+    recBox.classList.add('show');
+  } else { recBox.classList.remove('show'); }
+
+  document.getElementById('aiResult').classList.add('show');
+}
+
+// ===== DASHBOARD =====
+function renderDashboard() {
+  const entries = getEntries();
+  document.getElementById('statTotal').textContent = entries.length;
+  if (entries.length === 0) {
+    document.getElementById('statTotalNote').textContent = 'Начните вести дневник';
+    drawChart('moodChart', [], 14);
+    return;
+  }
+  document.getElementById('statTotalNote').className = 'stat-change up';
+  document.getElementById('statTotalNote').textContent = '↑ записей в дневнике';
+
+  const scores = entries.map(e => moodScore(e.analysis?.mood));
+  const avg = (scores.reduce((a,b)=>a+b,0)/scores.length).toFixed(1);
+  const avgLabel = avg >= 0.6 ? '😊 Хорошее' : avg >= 0.3 ? '😐 Среднее' : '😔 Тревожное';
+  document.getElementById('statMood').textContent = avgLabel.split(' ')[0];
+  document.getElementById('statMoodNote').textContent = avgLabel;
+
+  // Trend last 3 days
+  const recent3 = entries.slice(0,3).map(e => moodScore(e.analysis?.mood));
+  const trend = recent3.length >= 2 ? (recent3[0] - recent3[recent3.length-1]) : 0;
+  const trendEl = document.getElementById('statTrend');
+  const trendNote = document.getElementById('statTrendNote');
+  if (trend > 0.2) { trendEl.textContent = '↑'; trendNote.textContent = 'Улучшение'; trendNote.className = 'stat-change up'; }
+  else if (trend < -0.2) { trendEl.textContent = '↓'; trendNote.textContent = 'Снижение'; trendNote.className = 'stat-change down'; }
+  else { trendEl.textContent = '→'; trendNote.textContent = 'Стабильно'; trendNote.className = 'stat-change'; }
+
+  drawChart('moodChart', entries, 14);
+  renderRecentEntries(entries.slice(0, 3));
+  checkRecommendations(entries);
+}
+
+function moodScore(mood) {
+  return mood === 'positive' ? 1 : mood === 'neutral' ? 0.5 : 0;
+}
+
+function renderRecentEntries(entries) {
+  const el = document.getElementById('recentEntries');
+  if (!entries.length) { el.innerHTML = '<div class="empty-state"><div class="empty-icon">📝</div><div class="empty-title">Пока нет записей</div></div>'; return; }
+  el.innerHTML = entries.map(e => entryHTML(e)).join('');
+}
+
+function entryHTML(e) {
+  const d = new Date(e.date);
+  const dateStr = d.toLocaleDateString('ru-RU', {day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit'});
+  const mood = e.analysis?.mood || 'neutral';
+  const emoji = e.analysis?.mood_emoji || '😐';
+  return `<div class="entry-item">
+    <div class="entry-meta">
+      <span class="entry-date">📅 ${dateStr}</span>
+      <span class="mood-badge ${mood}" style="font-size:12px;padding:3px 10px;">${emoji} ${e.analysis?.mood_label || mood}</span>
+    </div>
+    <div class="entry-text">${e.text}</div>
+  </div>`;
+}
+
+function checkRecommendations(entries) {
+  if (entries.length < 3) return;
+  const recent = entries.slice(0,3);
+  const negCount = recent.filter(e => e.analysis?.mood === 'negative').length;
+  if (negCount >= 2) {
+    document.getElementById('recCard').style.display = 'block';
+    document.getElementById('recContent').innerHTML = `
+      <div style="color:var(--neg);font-weight:600;margin-bottom:10px">⚠️ Обнаружен негативный тренд (${negCount} из 3 последних дней)</div>
+      <p style="margin-bottom:12px">Замечено снижение эмоционального состояния. Рекомендуем:</p>
+      <ul style="list-style:none;display:flex;flex-direction:column;gap:8px">
+        <li>🧘 Практика глубокого дыхания 5-10 минут в день</li>
+        <li>🚶 Прогулки на свежем воздухе</li>
+        <li>💬 Поговорите с психологом университета</li>
+        <li>📞 Кризисная линия психологической помощи: <strong>8-800-2000-122</strong></li>
+      </ul>
+    `;
+  } else { document.getElementById('recCard').style.display = 'none'; }
+}
+
+// ===== CHART =====
+function drawChart(svgId, entries, days) {
+  const svg = document.getElementById(svgId);
+  if (!svg) return;
+  const W = 600, H = svgId === 'bigChart' ? 160 : 140;
+  const pad = { t:10, b:10, l:20, r:20 };
+  const cw = W - pad.l - pad.r, ch = H - pad.t - pad.b;
+
+  // Build daily data
+  const today = new Date(); today.setHours(0,0,0,0);
+  const dayData = [];
+  for (let i = days-1; i >= 0; i--) {
+    const d = new Date(today); d.setDate(d.getDate() - i);
+    dayData.push({ date: d, scores: [] });
+  }
+  entries.forEach(e => {
+    const ed = new Date(e.date); ed.setHours(0,0,0,0);
+    const bucket = dayData.find(b => b.date.getTime() === ed.getTime());
+    if (bucket) bucket.scores.push(moodScore(e.analysis?.mood));
+  });
+
+  const points = dayData.map((d, i) => {
+    const avg = d.scores.length ? d.scores.reduce((a,b)=>a+b,0)/d.scores.length : null;
+    const x = pad.l + (i / (days-1)) * cw;
+    const y = avg !== null ? pad.t + (1 - avg) * ch : null;
+    return { x, y, avg, date: d.date };
+  });
+
+  // Build path for non-null points
+  const valid = points.filter(p => p.y !== null);
+  let pathD = '', areaD = '';
+  if (valid.length >= 2) {
+    pathD = valid.map((p,i) => (i===0?'M':'L') + p.x.toFixed(1) + ',' + p.y.toFixed(1)).join(' ');
+    areaD = pathD + ` L${valid[valid.length-1].x},${pad.t+ch} L${valid[0].x},${pad.t+ch} Z`;
+  }
+
+  // Grid lines
+  const grids = [0, 0.5, 1].map(v => {
+    const y = pad.t + (1-v)*ch;
+    return `<line x1="${pad.l}" y1="${y}" x2="${W-pad.r}" y2="${y}" stroke="#2a2d4a" stroke-width="1"/>`;
+  }).join('');
+
+  // Area & line
+  let svgContent = grids;
+  if (areaD) {
+    svgContent += `<path d="${areaD}" fill="url(#areaGrad)" opacity="0.3"/>`;
+    svgContent += `<path d="${pathD}" fill="none" stroke="url(#lineGrad)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  }
+
+  // Dots
+  valid.forEach(p => {
+    const col = p.avg >= 0.6 ? '#5de8c1' : p.avg >= 0.3 ? '#ffd97a' : '#ff7eb3';
+    svgContent += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="5" fill="${col}" stroke="var(--surface)" stroke-width="2"/>`;
+  });
+
+  // Empty dots
+  points.filter(p => p.y === null).forEach(p => {
+    svgContent += `<circle cx="${p.x.toFixed(1)}" cy="${(pad.t+ch/2).toFixed(1)}" r="3" fill="#2a2d4a"/>`;
+  });
+
+  svg.innerHTML = `
+    <defs>
+      <linearGradient id="lineGrad" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#7c6fcd"/>
+        <stop offset="100%" stop-color="#5de8c1"/>
+      </linearGradient>
+      <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#7c6fcd" stop-opacity="0.6"/>
+        <stop offset="100%" stop-color="#7c6fcd" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    ${svgContent}
+  `;
+
+  // Labels (dashboard only)
+  const labelsEl = document.getElementById('chartLabels');
+  if (labelsEl) {
+    const stride = Math.ceil(days / 7);
+    labelsEl.innerHTML = dayData.filter((_,i) => i % stride === 0 || i === days-1).map(d =>
+      `<span class="chart-label">${d.date.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'})}</span>`
+    ).join('');
+  }
+}
+
+// ===== ANALYTICS =====
+function setChartPeriod(d, el) {
+  chartPeriod = d;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  renderAnalytics();
+}
+
+function renderAnalytics() {
+  const entries = getEntries();
+  drawChart('bigChart', entries, chartPeriod);
+
+  if (!entries.length) return;
+  const scores = entries.map((e,i) => ({ score: moodScore(e.analysis?.mood), i, date: e.date }));
+  const best = scores.reduce((a,b) => a.score >= b.score ? a : b);
+  const worst = scores.reduce((a,b) => a.score <= b.score ? a : b);
+  const bestMood = entries[best.i].analysis?.mood_label || '—';
+  const worstMood = entries[worst.i].analysis?.mood_label || '—';
+  document.getElementById('bestDay').textContent = entries[best.i].analysis?.mood_emoji + ' ' + bestMood;
+  document.getElementById('bestDayDate').textContent = new Date(best.date).toLocaleDateString('ru-RU');
+  document.getElementById('worstDay').textContent = entries[worst.i].analysis?.mood_emoji + ' ' + worstMood;
+  document.getElementById('worstDayDate').textContent = new Date(worst.date).toLocaleDateString('ru-RU');
+  const posPct = Math.round(scores.filter(s => s.score === 1).length / scores.length * 100);
+  document.getElementById('posDays').textContent = posPct + '%';
+
+  // Word cloud
+  const allWords = entries.flatMap(e => e.analysis?.keywords || []).filter(Boolean);
+  const freq = {};
+  allWords.forEach(w => freq[w] = (freq[w]||0)+1);
+  const sorted = Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,20);
+  const maxF = sorted[0]?.[1] || 1;
+  document.getElementById('wordCloud').innerHTML = sorted.map(([w,f]) => {
+    const size = 11 + Math.round((f/maxF)*14);
+    const opacity = 0.5 + (f/maxF)*0.5;
+    return `<span class="tag" style="font-size:${size}px;opacity:${opacity}">${w} <sup>${f}</sup></span>`;
+  }).join('');
+}
+
+// ===== ALL ENTRIES =====
+function renderAllEntries() {
+  const entries = getEntries();
+  document.getElementById('entriesSubtitle').textContent = `${entries.length} записей`;
+  const el = document.getElementById('allEntries');
+  if (!entries.length) {
+    el.innerHTML = '<div class="empty-state"><div class="empty-icon">📖</div><div class="empty-title">Нет записей</div><div class="empty-sub">Перейдите в «Новая запись» чтобы начать</div></div>';
+    return;
+  }
+  el.innerHTML = entries.map(e => entryHTML(e)).join('');
+}
+
+// ===== TOAST =====
+function showToast(title, msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toastTitle').textContent = title;
+  document.getElementById('toastMsg').textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+// ===== INIT =====
+document.getElementById('todayDate') && (document.getElementById('todayDate').textContent = new Date().toLocaleDateString('ru-RU', { weekday:'long', year:'numeric', month:'long', day:'numeric' }));
+</script>
+</body>
+</html>
